@@ -23,14 +23,15 @@
 - 公网游戏入口：`game-proxy`，优先使用 Docker `network_mode: host`
 - 主业务数据库：MariaDB
 - 缓存与协调：Redis
-- 内部消息：NATS 作为候选
-- 监控日志：Prometheus、Grafana、Loki、Promtail
+- 内部消息：NATS
+- 监控日志：Prometheus、node_exporter、Grafana、Loki、Grafana Alloy
 - 备份：MariaDB、配置、部署脚本和关键状态必须支持异机恢复
 
 ## 文档入口
 
 - [docs/README.md](docs/README.md)：文档目录索引和维护规则
 - [docs/ops/服务器配置.md](docs/ops/服务器配置.md)：当前云服务器配置、安全基线、端口规划和待办清单
+- [docs/ops/核心软件清单.md](docs/ops/核心软件清单.md)：核心软件用途、安装顺序和分软件文档入口
 - [AGENTS.md](AGENTS.md)：给 AI 协作者和自动化代理看的项目工作规则
 
 ## 目录结构

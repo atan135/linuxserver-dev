@@ -38,7 +38,7 @@
 - 部署方案写入 `docs/deploy/`。
 - 访问控制、安全组、SSH、密钥和凭据策略写入 `docs/security/`。
 - MariaDB、Redis、NATS 运维写入 `docs/data/`。
-- Prometheus、Grafana、Loki、日志和告警写入 `docs/observability/`。
+- Prometheus、node_exporter、Grafana、Loki、Grafana Alloy、日志和告警写入 `docs/observability/`。
 - 压测与容量规划写入 `docs/capacity/`。
 - 可执行检查清单写入 `docs/checklists/`。
 

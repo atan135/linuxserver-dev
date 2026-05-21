@@ -9,6 +9,7 @@
 | 文档 | 用途 |
 | --- | --- |
 | [ops/服务器配置.md](ops/服务器配置.md) | 云服务器基础配置、安全基线、端口规划、部署方式和待办清单 |
+| [ops/核心软件清单.md](ops/核心软件清单.md) | 需要安装的核心软件、用途、部署方式和分软件文档入口 |
 | [ops/README.md](ops/README.md) | 运维文档分组说明 |
 | [deploy/README.md](deploy/README.md) | 部署文档分组说明 |
 | [security/README.md](security/README.md) | 安全文档分组说明 |
@@ -24,12 +25,15 @@ docs/
   README.md
   ops/
     服务器配置.md
+    核心软件清单.md
     巡检手册.md
     故障处理.md
     备份恢复.md
   deploy/
     部署架构.md
     Docker-Compose.md
+    Docker.md
+    Caddy.md
     环境变量.md
     发布回滚.md
   security/
@@ -37,10 +41,16 @@ docs/
     SSH与访问控制.md
     密钥与凭据.md
   data/
-    MariaDB运维.md
-    Redis运维.md
+    MariaDB.md
+    Redis.md
+    NATS.md
     数据迁移.md
   observability/
+    Prometheus.md
+    Node-Exporter.md
+    Grafana.md
+    Loki.md
+    Grafana-Alloy.md
     监控指标.md
     日志规范.md
     告警规则.md
@@ -59,7 +69,7 @@ docs/
 - `deploy/`：记录部署架构、Docker Compose、环境变量、发布、回滚和目录规划。
 - `security/`：记录 SSH、防火墙、安全组、密钥、凭据、权限和生产加固要求。
 - `data/`：记录 MariaDB、Redis、NATS 等数据组件的初始化、备份、恢复和迁移。
-- `observability/`：记录 Prometheus、Grafana、Loki、日志字段、指标和告警规则。
+- `observability/`：记录 Prometheus、node_exporter、Grafana、Loki、Grafana Alloy、日志字段、指标和告警规则。
 - `capacity/`：记录压测方案、容量基线、瓶颈分析和扩容策略。
 - `checklists/`：记录上线、变更、回滚、事故处理等可执行检查清单。
 
