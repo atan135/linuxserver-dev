@@ -67,6 +67,9 @@ sudo mkdir -p /data/docker
 sudo tee /etc/docker/daemon.json >/dev/null <<'EOF'
 {
   "data-root": "/data/docker",
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io"
+  ],
   "log-driver": "json-file",
   "log-opts": {
     "max-size": "100m",
@@ -81,8 +84,12 @@ sudo systemctl restart docker
 验证：
 
 ```bash
+docker info | sed -n '/Registry Mirrors:/,/Live Restore Enabled:/p'
 docker info | grep -E 'Docker Root Dir|Logging Driver'
+docker run --rm hello-world
 ```
+
+当前服务器到原始 Docker Hub 域名的解析和出口曾出现异常，`registry-1.docker.io`、`auth.docker.io` 解析到非预期地址并超时。当前已使用 `https://docker.m.daocloud.io` 作为 registry mirror，并已验证 `hello-world` 拉取和运行成功。生产环境如需更强稳定性，后续应评估云厂商官方镜像加速器或自建 pull-through registry。
 
 ## 常用命令
 
