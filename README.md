@@ -45,6 +45,7 @@ docs/
   observability/   # Prometheus、Grafana、Loki、日志和告警
   capacity/        # 压测、容量规划、瓶颈分析
   checklists/      # 上线、变更、回滚、事故清单
+infra/             # 单机阶段 Docker Compose 基础设施部署模板
 scripts/           # 后续放服务器初始化、部署、巡检脚本
 ```
 

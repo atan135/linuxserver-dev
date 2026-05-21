@@ -1,0 +1,223 @@
+name: myserver-infra
+
+networks:
+  internal:
+    driver: bridge
+
+secrets:
+  mariadb_root_password:
+    file: ${SECRETS_DIR:-/data/secrets}/mariadb_root_password
+  mariadb_app_password:
+    file: ${SECRETS_DIR:-/data/secrets}/mariadb_app_password
+  grafana_admin_password:
+    file: ${SECRETS_DIR:-/data/secrets}/grafana_admin_password
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "100m"
+    max-file: "5"
+
+x-ulimits: &default-ulimits
+  nofile:
+    soft: 524288
+    hard: 524288
+
+services:
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DATA_DIR:-/data}/caddy/data:/data
+      - ${DATA_DIR:-/data}/caddy/config:/config
+    networks:
+      - internal
+    logging: *default-logging
+  mariadb:
+    image: ${MARIADB_IMAGE:-mariadb:11.4}
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=${MARIADB_INNODB_BUFFER_POOL_SIZE:-2G}
+      - --max-connections=${MARIADB_MAX_CONNECTIONS:-300}
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-myserver}
+      MARIADB_USER: ${MARIADB_USER:-myserver}
+      MARIADB_PASSWORD_FILE: /run/secrets/mariadb_app_password
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_root_password
+    volumes:
+      - ${DATA_DIR:-/data}/mariadb/data:/var/lib/mysql
+      - ./mariadb/init:/docker-entrypoint-initdb.d:ro
+    expose:
+      - "3306"
+    secrets:
+      - mariadb_root_password
+      - mariadb_app_password
+    networks:
+      - internal
+    ulimits: *default-ulimits
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u root --password=\"$$(cat /run/secrets/mariadb_root_password)\" --silent"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  redis:
+    image: ${REDIS_IMAGE:-redis:7}
+    restart: unless-stopped
+    command:
+      - redis-server
+      - /usr/local/etc/redis/redis.conf
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${DATA_DIR:-/data}/redis:/data
+    expose:
+      - "6379"
+    networks:
+      - internal
+    ulimits: *default-ulimits
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  nats:
+    image: ${NATS_IMAGE:-nats:2}
+    restart: unless-stopped
+    command:
+      - -c
+      - /etc/nats/nats.conf
+    volumes:
+      - ./nats/nats.conf:/etc/nats/nats.conf:ro
+      - ${DATA_DIR:-/data}/nats:/data/nats
+    expose:
+      - "4222"
+      - "8222"
+    networks:
+      - internal
+    ulimits: *default-ulimits
+    logging: *default-logging
+
+  nats-exporter:
+    image: ${NATS_EXPORTER_IMAGE:-natsio/prometheus-nats-exporter:latest}
+    profiles:
+      - observability
+    restart: unless-stopped
+    command:
+      - -varz
+      - -connz
+      - -jsz=all
+      - http://nats:8222
+    expose:
+      - "7777"
+    depends_on:
+      - nats
+    networks:
+      - internal
+    logging: *default-logging
+
+  node-exporter:
+    image: ${NODE_EXPORTER_IMAGE:-prom/node-exporter:latest}
+    profiles:
+      - observability
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+    expose:
+      - "9100"
+    networks:
+      - internal
+    logging: *default-logging
+
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:latest}
+    profiles:
+      - observability
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${DATA_DIR:-/data}/prometheus:/prometheus
+    expose:
+      - "9090"
+    depends_on:
+      - node-exporter
+      - nats-exporter
+    networks:
+      - internal
+    logging: *default-logging
+
+  loki:
+    image: ${LOKI_IMAGE:-grafana/loki:latest}
+    profiles:
+      - observability
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - ${DATA_DIR:-/data}/loki:/loki
+    expose:
+      - "3100"
+    networks:
+      - internal
+    logging: *default-logging
+
+  alloy:
+    image: ${ALLOY_IMAGE:-grafana/alloy:latest}
+    profiles:
+      - observability
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ${DATA_DIR:-/data}/alloy:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    expose:
+      - "12345"
+    depends_on:
+      - loki
+    networks:
+      - internal
+    logging: *default-logging
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana-oss:latest}
+    profiles:
+      - observability
+    restart: unless-stopped
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3000/}
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+    volumes:
+      - ${DATA_DIR:-/data}/grafana:/var/lib/grafana
+    expose:
+      - "3000"
+    secrets:
+      - grafana_admin_password
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - internal
+    logging: *default-logging
