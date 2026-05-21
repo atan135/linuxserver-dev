@@ -1,0 +1,77 @@
+# 本地编辑器与 IDE 状态
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统生成文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 环境变量与本地配置
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+
+# 密钥、证书与凭据
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+known_hosts
+authorized_keys
+secrets/
+private/
+
+# 日志、临时文件与运行产物
+logs/
+*.log
+*.pid
+tmp/
+temp/
+.tmp/
+.cache/
+
+# 备份、快照与导出包
+backups/
+*.bak
+*.backup
+*.dump
+*.sql.gz
+*.sql.bz2
+*.sql.xz
+*dump*.sql
+*backup*.sql
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+target/
+coverage/
+
+# Docker / Compose 本地覆盖文件
+docker-compose.override.yml
+compose.override.yml
+
+# Python 本地缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
