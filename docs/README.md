@@ -10,6 +10,7 @@
 | --- | --- |
 | [ops/服务器配置.md](ops/服务器配置.md) | 云服务器基础配置、安全基线、端口规划、部署方式和待办清单 |
 | [ops/核心软件清单.md](ops/核心软件清单.md) | 需要安装的核心软件、用途、部署方式和分软件文档入口 |
+| [deploy/本地构建与服务器初始化.md](deploy/本地构建与服务器初始化.md) | Windows 本地构建准备、镜像发布约束和云主机首次启动流程 |
 | [ops/README.md](ops/README.md) | 运维文档分组说明 |
 | [deploy/README.md](deploy/README.md) | 部署文档分组说明 |
 | [security/README.md](security/README.md) | 安全文档分组说明 |

@@ -7,6 +7,7 @@
 - [Docker.md](Docker.md)
 - [Docker-Compose.md](Docker-Compose.md)
 - [Caddy.md](Caddy.md)
+- [本地构建与服务器初始化.md](本地构建与服务器初始化.md)
 
 建议后续文档：
 
