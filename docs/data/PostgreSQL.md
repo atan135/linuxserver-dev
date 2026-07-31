@@ -19,8 +19,9 @@ PostgreSQL 是当前 MyServer 生产部署的权威持久化数据库。本仓�
 
 详见 [生产运行态快照](../ops/docker-snapshots/2026-07-31T111608+0800/runtime-inventory.md)。
 
-未采集角色权限、连接变量、迁移历史、备份工件或恢复演练记录。它们不得被
-文档修改推定为已完成。
+已采集到唯一非内置角色 `myserver` 具有超级用户、建角色、建库和复制权限，且
+拥有控制库、五个业务库及 `postgres` 数据库。应用环境变量未读取，因此不能证明
+每个应用容器的实际登录身份；迁移历史、备份工件和恢复演练记录仍未采集。
 
 ## 身份与受保护配置
 
@@ -40,6 +41,10 @@ MYSERVER_DB_MIGRATION_<DATABASE>_PASSWORD
 
 当前只验证了 `/data/myserver/secrets` 目录为 `0700`、其中环境文件为 `0600`
 且归 `gameops` 所有；未读取文件内容。
+
+现网 `myserver` 的权限不符合上述最小权限目标。不要在运行中的数据库直接执行
+`REVOKE`、`ALTER OWNER` 或删除角色；必须先具备受控 backup artifact、隔离
+恢复演练、应用兼容性评估和经审批的角色拆分 migration。
 
 ## 初始建库与角色准备
 

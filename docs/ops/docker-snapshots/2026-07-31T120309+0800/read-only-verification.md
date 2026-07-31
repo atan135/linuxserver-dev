@@ -23,6 +23,17 @@
 `/data/myserver/backups` 下的文件数为 `0`。目录存在不能证明备份、Restic 异机
 保存或恢复能力；`archive_mode=off` 也不构成 WAL 归档或时间点恢复证据。
 
+## 角色与数据库 owner
+
+补充只读查询显示唯一非内置角色 `myserver` 具有登录、超级用户、建角色、建库和
+复制权限。`myserver_control`、五个业务库以及 `postgres` 数据库都由该角色拥有。
+这不满足 bootstrap、migration 和应用运行身份最小权限分离的目标。
+
+查询没有读取应用环境变量，因而不能证明每个应用容器一定以 `myserver` 登录；但
+数据库层未观察到独立的非内置 bootstrap、migration 或应用角色。不得在运行中
+直接降权、重分配 owner 或删除角色；必须以备份、恢复路径和受控迁移计划为前置
+条件处理。
+
 ## 配置键、发现与 socket
 
 对 `auth-http`、`admin-api`、`game-server`、`game-proxy`、`chat-server`、
@@ -55,3 +66,19 @@ Docker DNS 均可解析。`game-proxy`、`game-server`、`match-service` 的
 本次未读取 container health log 或应用日志，也未检查 Caddy 运行时路由、后台
 访问控制、云安全组、Prometheus/Loki/Grafana/Alloy 进程、告警规则或指标消费。
 这些事项保持未验证。
+
+## 补充健康与 Caddy 查询
+
+补充查询时间：`2026-07-31 12:09:40 +08:00`。仅执行本机健康 GET、`/proc` 监听
+检查和 Caddy autosave 的标记计数，不输出响应体、路由、认证内容或配置值。
+
+- `auth-http`、`admin-api`、`announce-service`、`mail-service` 的本机 `/healthz`
+  均返回 HTTP `200`。
+- `game-server`、`game-proxy`、`chat-server` 的 readiness 端口分别在容器内监听；
+  监听不替代 readiness HTTP 响应或端到端服务调用。
+- Docker health 状态为 `healthy` 的组件是 `auth-http`、`admin-api`、PostgreSQL、
+  Redis、NATS。Caddy、三个 Rust 服务、公告、邮件和 metrics collector 没有配置
+  Docker healthcheck。
+- Caddy autosave 可读，含 `2` 个 `reverse_proxy` handler。未观察到 authentication、
+  basic auth、forward auth、`remote_ip` 或 `client_ip` 标记。该计数不能证明后台
+  入口公开或无其他上游控制，但也不能作为访问控制已验证的证据。
