@@ -2,7 +2,7 @@
 
 更新时间：2026-05-21
 
-Restic 是本项目推荐的加密备份工具，用于把 MariaDB 备份、配置、部署脚本和关键状态同步到异机或对象存储。
+Restic 是本项目推荐的加密备份工具，用于把 PostgreSQL 备份、配置、部署脚本和关键状态同步到异机或对象存储。
 
 ## 用途
 
@@ -15,16 +15,16 @@ Restic 是本项目推荐的加密备份工具，用于把 MariaDB 备份、配�
 
 必须备份：
 
-- MariaDB 逻辑备份或物理备份。
-- `/data/app` 中的部署脚本和 Compose 配置。
-- `/data/secrets` 中需要恢复服务的密钥材料，前提是访问权限严格限制。
+- PostgreSQL 五个业务库、控制库及角色/权限元数据的受控逻辑备份。
+- `/data/myserver/release` 中版本化的 release 配置和部署脚本。
+- secret 文件清单和受控密钥管理位置；不将生产 secret 值复制到常规备份命令或 Git。
 - Caddy 配置。
 - Grafana dashboard/provisioning。
 
 按使用情况备份：
 
-- `/data/redis`：Redis 承载需保留业务状态时备份。
-- `/data/nats`：启用 JetStream 时备份。
+- Docker 管理的 Redis 数据卷：Redis 承载需保留业务状态时备份。
+- Docker 管理的 NATS 数据卷：启用 JetStream 时备份。
 - `/data/loki`：日志是否备份按成本和留存要求决定。
 - `/data/prometheus`：指标通常可不做长期备份，重要面板和告警规则必须备份。
 
@@ -46,7 +46,7 @@ restic version
 
 ```bash
 export RESTIC_REPOSITORY=sftp:backup-user@backup.example.com:/srv/restic/myserver
-export RESTIC_PASSWORD_FILE=/data/secrets/restic_password
+export RESTIC_PASSWORD_FILE=/data/myserver/secrets/restic_password
 
 restic init
 ```
@@ -55,20 +55,32 @@ restic init
 
 ## 备份示例
 
-先生成 MariaDB 备份，再让 Restic 备份文件和配置：
+生产备份必须由受控的 release/backup 操作入口提供 PostgreSQL 身份，命令行、
+日志和 Git 均不出现 DSN、密码或 token。以下模板说明顺序，执行前替换由运行
+手册批准的数据库列表和目标路径：
 
 ```bash
-mkdir -p /data/backups/mariadb
-docker compose exec -T mariadb sh -lc 'mariadb-dump -u root --password="$(cat /run/secrets/mariadb_root_password)" --single-transaction --routines --triggers --events myserver' \
-  > /data/backups/mariadb/myserver-$(date +%F-%H%M%S).sql
+backup_time=$(date -u +%Y%m%dT%H%M%SZ)
+backup_dir=/data/myserver/backups/postgres/$backup_time
+mkdir -p "$backup_dir"
 
-restic backup \
-  /data/backups \
-  /data/app \
-  /data/secrets
+# 为 myserver_control 和五个业务库分别生成 custom-format dump。
+docker compose exec -T postgres pg_dump -U "$POSTGRES_USER" -Fc -d myserver_auth \
+  > "$backup_dir/myserver_auth.dump"
+
+# 单独保存角色和权限元数据；不将文件内容打印到终端。
+docker compose exec -T postgres pg_dumpall -U "$POSTGRES_USER" --globals-only \
+  > "$backup_dir/globals.sql"
+
+sha256sum "$backup_dir"/* > "$backup_dir/SHA256SUMS"
+restic backup "$backup_dir" /data/myserver/release
 ```
 
-为避免泄漏，`/data/secrets` 只能由受信备份仓库保存，并且 Restic 密码需要离线留存。
+对不可逆 migration，preflight 必须引用每个受影响库的 backup artifact ID 与
+checksum。上述命令只是模板，不能代替 `db:deploy` 的备份证据检查或恢复演练。
+
+为避免泄漏，`/data/myserver/secrets` 中的文件内容不进入常规备份命令；恢复时
+由受控 secret 管理路径重新提供。Restic 密码需要离线留存。
 
 ## 查看与恢复
 
@@ -81,7 +93,9 @@ restic restore latest --target /tmp/restore-test
 恢复演练要求：
 
 - 能在新机器上恢复部署配置。
-- 能恢复 MariaDB 并启动业务。
+- 在隔离的新主机或隔离 Docker 环境初始化受控 PostgreSQL 和角色。
+- 先恢复 `globals.sql`，再按库使用 `pg_restore` 恢复；不得覆盖仍在运行的生产库。
+- 核验 migration history、服务 readiness 与经批准的数据抽样结果。
 - 能验证 Redis/NATS 是否按预期恢复或自动重建。
 - 至少每月演练一次。
 

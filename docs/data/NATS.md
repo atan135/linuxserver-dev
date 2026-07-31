@@ -37,7 +37,7 @@ NATS 是本项目的服务间事件总线，负责低延迟事件发布订阅、
 client -> game-proxy -> game-server / room runtime
 ```
 
-状态优先留在内存，结算后再写 MariaDB 或发布事件。
+状态优先留在内存，结算后再写 PostgreSQL 或发布事件。
 
 ## 部署方式
 

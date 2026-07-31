@@ -1,4 +1,7 @@
-# MariaDB
+# MariaDB（历史参考，已弃用）
+
+> 当前生产环境使用 PostgreSQL。本文件仅保留旧方案的追溯信息，不能作为部署、
+> 迁移、备份、恢复或故障处理的当前操作手册。请使用 [PostgreSQL.md](PostgreSQL.md)。
 
 更新时间：2026-05-21
 

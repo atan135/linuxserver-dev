@@ -43,7 +43,8 @@ docs/
     SSH与访问控制.md
     密钥与凭据.md
   data/
-    MariaDB.md
+    PostgreSQL.md
+    MariaDB.md      # 历史参考，不是当前规范
     Redis.md
     NATS.md
     数据迁移.md
@@ -70,7 +71,7 @@ docs/
 - `ops/`：记录真实服务器状态、巡检、故障处理、备份恢复和日常运维。
 - `deploy/`：记录部署架构、Docker Compose、环境变量、发布、回滚和目录规划。
 - `security/`：记录 SSH、防火墙、安全组、密钥、凭据、权限和生产加固要求。
-- `data/`：记录 MariaDB、Redis、NATS 等数据组件的初始化、备份、恢复和迁移。
+- `data/`：记录 PostgreSQL、Redis、NATS 等数据组件的初始化、备份、恢复和迁移。
 - `observability/`：记录 Prometheus、node_exporter、Grafana、Loki、Grafana Alloy、日志字段、指标和告警规则。
 - `capacity/`：记录压测方案、容量基线、瓶颈分析和扩容策略。
 - `checklists/`：记录上线、变更、回滚、事故处理等可执行检查清单。
