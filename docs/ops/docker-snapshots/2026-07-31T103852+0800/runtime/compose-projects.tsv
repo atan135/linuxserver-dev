@@ -1,0 +1,2 @@
+NAME                STATUS              CONFIG FILES
+myserver            running(13)         /data/myserver/release/v0.1.0-a17391c3da59/compose.production.yml

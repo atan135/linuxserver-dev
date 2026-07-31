@@ -1,0 +1,13 @@
+ServerVersion=29.6.2
+DockerRootDir=/data/myserver/docker
+Driver=overlayfs
+LoggingDriver=local
+CgroupDriver=systemd
+CgroupVersion=2
+KernelVersion=6.17.0-1021-azure
+OperatingSystem=Ubuntu 24.04.4 LTS
+OSType=linux
+Architecture=x86_64
+CPUs=4
+MemTotal=8237174784
+LiveRestoreEnabled=false

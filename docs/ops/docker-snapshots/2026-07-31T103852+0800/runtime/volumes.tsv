@@ -1,0 +1,7 @@
+myserver_caddy-config	local	/data/myserver/docker/volumes/myserver_caddy-config/_data
+myserver_caddy-data	local	/data/myserver/docker/volumes/myserver_caddy-data/_data
+myserver_game-audit	local	/data/myserver/docker/volumes/myserver_game-audit/_data
+myserver_game-sockets	local	/data/myserver/docker/volumes/myserver_game-sockets/_data
+myserver_nats-data	local	/data/myserver/docker/volumes/myserver_nats-data/_data
+myserver_postgres-data	local	/data/myserver/docker/volumes/myserver_postgres-data/_data
+myserver_redis-data	local	/data/myserver/docker/volumes/myserver_redis-data/_data

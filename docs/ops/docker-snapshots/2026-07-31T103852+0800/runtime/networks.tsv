@@ -1,0 +1,2 @@
+myserver_edge	driver=bridge	scope=local	internal=false	attachable=false	enable_ipv6=false	ipam=172.18.0.0/16/172.18.0.1;
+myserver_internal	driver=bridge	scope=local	internal=true	attachable=false	enable_ipv6=false	ipam=172.30.0.0/24/172.30.0.1;
