@@ -91,6 +91,12 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'sele
 当前未验证保留周期、可用容量、WAL 增长、连接上限、RPO/RTO、备份 artifact
 或恢复演练。下一次发布 record 必须记录这些数据和复核日期。
 
+2026-07-31 12:03 的只读复核补充了当前基线：`/data` 可用 `56G`，数据卷占用
+`104M`，`max_connections=50`，`shared_buffers=512MB`，`wal_level=replica`，
+`max_wal_size=1GB`，`archive_mode=off`。备份目录的 artifact 数量为 `0`。这些
+值不代表已批准的容量/保留目标，也不能证明 WAL 归档或按时间点恢复可用；详见
+[12:03 只读复核](../ops/docker-snapshots/2026-07-31T120309+0800/read-only-verification.md)。
+
 备份应至少包含五个业务库、控制库、角色/权限元数据和校验和。不可逆迁移前，
 为每个受影响库关联 backup artifact ID 与 checksum；随后由 Restic 保存至异机
 位置。详细流程见 [Restic](../ops/Restic.md)。
