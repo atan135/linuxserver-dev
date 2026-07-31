@@ -1,124 +1,60 @@
 # Docker Engine
 
-更新时间：2026-05-21
+更新时间：2026-07-31
 
-Docker Engine 是本项目的容器运行时。当前阶段使用 Docker Compose 做单机编排，裸机不直接散装运行 MariaDB、Redis、NATS、业务 API 等服务。
+Docker Engine 是当前 MyServer 单机生产部署的容器运行时。Docker Compose 负责
+应用和基础组件编排；服务器裸机只负责 Ubuntu、安全、磁盘、Docker daemon 和
+防火墙。
 
-## 用途
+## 已验证现网状态
 
-- 提供容器运行时和镜像管理。
-- 隔离基础组件和业务进程的运行环境。
-- 简化发布、回滚、依赖管理和日志采集。
-- 配合 Compose 在单台云服务器上统一管理基础设施组件。
+2026-07-31 11:16 的只读快照确认：
 
-## 本项目职责
+| 项目 | 值 |
+| --- | --- |
+| Docker Engine | `29.6.2` |
+| Docker Compose | `v5.3.1` |
+| data-root | `/data/myserver/docker` |
+| 日志驱动 | `local` |
+| 活动项目 | `myserver`，13 个运行容器 |
 
-- 运行 Caddy、MariaDB、Redis、NATS、Prometheus、Grafana、Loki、Grafana Alloy 和业务服务。
-- 将 Docker 数据目录迁移到 `/data/docker`。
-- 通过 Compose 配置 `ulimits`、重启策略、健康检查、网络和卷。
-- `game-proxy` 优先使用 `network_mode: host`，减少 UDP/KCP 链路上的 bridge/NAT 影响。
+完整证据见 [运行态快照](../ops/docker-snapshots/2026-07-31T111608+0800/runtime-inventory.md)。
+不要用旧的 `/data/docker`、`json-file` 或 MariaDB 模板覆盖 daemon 配置。
 
-## 安装方式
+## 部署边界
 
-Ubuntu 24.04 推荐使用 Docker 官方 apt 仓库安装：
+- 当前生产来源是 MyServer 的版本化 release Compose，不是本仓库 `infra/` 的
+  历史 MariaDB 模板。
+- `game-proxy` 使用 bridge `edge` 网络并发布 `4000/udp`，不是 host 网络。
+- PostgreSQL、Redis、NATS 位于 internal 网络，未发布主机端口。
+- 发布、回滚、迁移和 secret 引用遵循
+  [生产部署契约](生产部署契约.md)。
 
-```bash
-sudo apt update
-sudo apt install -y ca-certificates curl
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
+## 只读巡检
 
-sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
-验证：
-
-```bash
-sudo systemctl status docker --no-pager
-sudo docker run --rm hello-world
-docker compose version
-```
-
-如希望 `gameops` 不每次输入 `sudo`，可加入 `docker` 组：
-
-```bash
-sudo usermod -aG docker gameops
-```
-
-注意：加入 `docker` 组等价于给该用户很高的本机权限，服务器上只应给可信运维用户使用。执行后需要重新登录 SSH 才生效。
-
-## data-root 配置
-
-Docker 默认数据目录是 `/var/lib/docker`，本项目改到 `/data/docker`：
-
-```bash
-sudo mkdir -p /data/docker
-sudo tee /etc/docker/daemon.json >/dev/null <<'EOF'
-{
-  "data-root": "/data/docker",
-  "registry-mirrors": [
-    "https://docker.m.daocloud.io"
-  ],
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "100m",
-    "max-file": "5"
-  }
-}
-EOF
-
-sudo systemctl restart docker
-```
-
-验证：
-
-```bash
-docker info | sed -n '/Registry Mirrors:/,/Live Restore Enabled:/p'
-docker info | grep -E 'Docker Root Dir|Logging Driver'
-docker run --rm hello-world
-```
-
-当前服务器到原始 Docker Hub 域名的解析和出口曾出现异常，`registry-1.docker.io`、`auth.docker.io` 解析到非预期地址并超时。当前已使用 `https://docker.m.daocloud.io` 作为 registry mirror，并已验证 `hello-world` 拉取和运行成功。生产环境如需更强稳定性，后续应评估云厂商官方镜像加速器或自建 pull-through registry。
-
-## 常用命令
+以下命令可由拥有 Docker 权限的运维用户执行，不输出 `.env` 或容器环境变量：
 
 ```bash
 docker version
-docker info
-docker ps
-docker ps -a
-docker images
-docker logs --tail=200 <container>
-docker stats
+docker compose version
+docker info --format '{{.DockerRootDir}} {{.LoggingDriver}}'
+docker compose ls
+docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 docker system df
 ```
 
-清理未使用资源前先确认不会误删仍需回滚的镜像：
+对活动 release 的 Compose 校验使用受保护环境文件路径，并且只记录退出状态：
 
 ```bash
-docker system df
-docker image prune
+docker compose --env-file compose.production.env -f compose.production.yml config --quiet
 ```
 
-## 巡检重点
+## 变更限制
 
-- `Docker Root Dir` 是否为 `/data/docker`。
-- 容器是否存在异常重启。
-- `/data` 磁盘空间和 inode 是否充足。
-- 容器日志是否被限制大小。
-- 关键服务是否配置 `restart: unless-stopped` 和健康检查。
-- 长连接、数据库、网关服务是否配置 `ulimits.nofile`。
+- 不在运行中的主机上直接修改 daemon `data-root`、日志驱动或 registry 配置。
+- 不使用浮动镜像 tag；发布 record 必须固定镜像 digest。
+- 清理镜像、容器、卷或网络前，先核对 release 与回滚需要；不得删除数据库卷。
+- 容器健康不能替代 migration、readiness、备份或恢复演练证据。
 
 ## 参考资料
 

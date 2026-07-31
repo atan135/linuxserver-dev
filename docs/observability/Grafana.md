@@ -70,7 +70,7 @@ https://grafana.<your-domain>
 
 - 主机资源面板。
 - Docker 容器面板。
-- MariaDB 面板。
+- PostgreSQL 面板。
 - Redis 面板。
 - NATS 面板。
 - 游戏网关连接数和包量面板。

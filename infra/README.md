@@ -1,57 +1,18 @@
-# infra
+# infra（历史 MariaDB 模板）
 
-本目录是单机阶段基础设施部署模板，用于在服务器 `/data/app/infra/` 下运行 Docker Compose。
+本目录保留早期单机 MariaDB 基础设施模板，仅用于历史追溯。它不是当前生产
+部署来源，禁止用其中的 `compose.yaml`、`.env.example`、路径或启动命令创建、
+覆盖或变更现网服务。
 
-第一阶段默认启动：
+当前生产事实和操作入口：
 
-- Caddy
-- MariaDB
-- Redis
-- NATS
+- 活动部署使用 MyServer 的版本化 release Compose；运行事实见
+  [Docker 生产快照](../docs/ops/docker-snapshots/2026-07-31T111608+0800/README.md)。
+- 下一次发布、PostgreSQL、受保护配置和迁移门禁遵循
+  [生产部署契约](../docs/deploy/生产部署契约.md)。
+- PostgreSQL 初始化、迁移、备份和恢复规范见
+  [PostgreSQL](../docs/data/PostgreSQL.md)。
 
-观测组件已经预留配置和 Compose profile，后续通过 `--profile observability` 启动：
-
-- node_exporter
-- Prometheus
-- Loki
-- Grafana Alloy
-- Grafana
-- NATS exporter
-
-## 使用方式
-
-在服务器上准备目录和 secret：
-
-```bash
-sudo mkdir -p /data/{app,caddy,mariadb,redis,nats,prometheus,grafana,loki,alloy,logs,backups,releases,secrets}
-sudo chown -R gameops:gameops /data/app /data/logs /data/backups /data/releases /data/secrets
-sudo chmod 700 /data/secrets
-
-openssl rand -base64 32 > /data/secrets/mariadb_root_password
-openssl rand -base64 32 > /data/secrets/mariadb_app_password
-openssl rand -base64 32 > /data/secrets/grafana_admin_password
-chmod 600 /data/secrets/*
-```
-
-部署前复制并检查环境变量：
-
-```bash
-cd /data/app/infra
-cp .env.example .env
-docker compose --env-file .env config
-```
-
-启动第一阶段基础组件：
-
-```bash
-docker compose --env-file .env up -d caddy mariadb redis nats
-docker compose ps
-```
-
-后续启动观测组件：
-
-```bash
-docker compose --env-file .env --profile observability up -d
-```
-
-正式生产前，应把 `.env` 中的镜像 tag 固定到明确版本或 digest，不使用浮动 tag。
+如需创建新的可执行基础设施模板，必须以已批准的 MyServer release bundle 为
+来源，固定镜像 digest，使用 PostgreSQL，并在隔离环境完成 Compose 校验和恢复
+验证后再纳入本仓库。不得通过修改本历史模板推断或替代生产部署。

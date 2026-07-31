@@ -1,3 +1,5 @@
+# HISTORICAL: This MariaDB template is not the current production deployment.
+# See docs/deploy/生产部署契约.md before any deployment work.
 name: myserver-infra
 
 networks:

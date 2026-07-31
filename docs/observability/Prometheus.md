@@ -79,7 +79,8 @@ scrape_configs:
           - nats-exporter:7777
 ```
 
-MariaDB 和 Redis 也建议后续接入对应 exporter，再纳入 Grafana 面板和告警。
+PostgreSQL 和 Redis 需要通过已批准的 exporter 或应用指标纳入 Grafana 面板和
+告警。现网尚未从运行快照验证 Prometheus 的实际部署或抓取结果。
 
 ## 基础使用
 

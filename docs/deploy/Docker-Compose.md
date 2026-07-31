@@ -1,123 +1,51 @@
 # Docker Compose
 
-更新时间：2026-05-21
+更新时间：2026-07-31
 
-Docker Compose 是本项目单机阶段的服务编排工具。它负责把 Caddy、MariaDB、Redis、NATS、监控日志组件和业务容器组织成可重复启动、停止、升级和回滚的部署单元。
+Docker Compose 是当前生产发布的编排工具。唯一的生产部署来源是 MyServer
+release bundle 中版本化的 `compose.production.yml` 与受保护的 env-file 引用；
+本仓库不复制应用镜像构建、业务源码或迁移 SQL。
 
-## 用途
+## 已验证拓扑
 
-- 用一个 `compose.yaml` 描述多个服务。
-- 管理容器网络、卷、环境变量、端口、依赖和重启策略。
-- 支持基础设施和业务服务按文件拆分，例如 `compose.infra.yaml`、`compose.app.yaml`。
-- 方便在开发服、灰度服和首个小规模单区节点复用部署方案。
+- Compose 项目为 `myserver`，11:16 时运行 13 个容器。
+- `myserver_edge` 是公网 bridge 网络；`myserver_internal` 是 internal bridge
+  网络。
+- Caddy 发布 `80/tcp`、`443/tcp`；`game-proxy` 发布 `4000/udp`。
+- PostgreSQL、Redis、NATS 仅 internal 可达；PostgreSQL `5432/tcp` 不发布主机。
+- `game-proxy`、`game-server`、`match-service` 共享 `game-sockets` 卷。
 
-## 推荐目录
+具体容器、卷和端口见 [运行态快照](../ops/docker-snapshots/2026-07-31T111608+0800/runtime-inventory.md)。
 
-```text
-/data/app/infra/
-  compose.yaml
-  .env.example
-  caddy/
-  mariadb/
-  redis/
-  nats/
-  prometheus/
-  loki/
-  alloy/
-```
+## 配置与发布
 
-正式 `.env` 不提交 Git。仓库只保留 `.env.example`，写变量名和用途，不写真实密码。
+发布前必须锁定干净来源 commit、release bundle、镜像 digest、Compose/env-file
+引用、迁移兼容性和备份/恢复证据。不得将 secret 值、完整 DSN 或本机 `.env`
+文件放入 Git。
 
-## 基础模板
-
-```yaml
-name: myserver-infra
-
-networks:
-  internal:
-    driver: bridge
-
-services:
-  example:
-    image: example/image:fixed-version
-    restart: unless-stopped
-    networks:
-      - internal
-    ulimits:
-      nofile:
-        soft: 524288
-        hard: 524288
-```
-
-生产服务不要直接使用 `latest`。先在测试环境验证镜像版本，再写入固定 tag。
-
-## 常用命令
+在目标 release 目录执行静态校验，只记录成功/失败与脱敏的 release ID：
 
 ```bash
-cd /data/app/infra
-
-docker compose config
-docker compose pull
-docker compose up -d
-docker compose ps
-docker compose logs --tail=200 -f
-docker compose restart <service>
-docker compose down
+docker compose --env-file compose.production.env -f compose.production.yml config --quiet
 ```
 
-仅更新一个服务：
+生产迁移不能用 `docker compose exec` 或直接运行 migration 容器替代。只能使用
+release bundle 的受控入口：
 
 ```bash
-docker compose pull <service>
-docker compose up -d <service>
-docker compose ps <service>
+npm run db:deploy -- preflight --environment production
+npm run db:deploy -- apply --environment production --actor release-operator
+npm run db:deploy -- postflight --environment production --check-readiness --require-readiness
 ```
 
-查看最终展开后的配置：
+完整顺序、责任人和回滚限制见 [生产部署契约](生产部署契约.md)。
 
-```bash
-docker compose --env-file .env config
-```
+## 变更限制
 
-## 端口策略
-
-- Caddy 绑定宿主机 `80/tcp`、`443/tcp`。
-- `game-proxy` 绑定宿主机 `4000/udp`，如需要再绑定 `14000/tcp`。
-- MariaDB、Redis、NATS、Prometheus、Grafana、Loki、node_exporter 不直接绑定公网。
-- 管理后台和 Grafana 通过 Caddy、VPN、IP allowlist 或 Zero Trust 暴露。
-
-## 配置要求
-
-关键服务建议统一配置：
-
-```yaml
-restart: unless-stopped
-logging:
-  driver: json-file
-  options:
-    max-size: "100m"
-    max-file: "5"
-```
-
-长连接和高并发服务加：
-
-```yaml
-ulimits:
-  nofile:
-    soft: 524288
-    hard: 524288
-```
-
-数据库、Redis、NATS、Prometheus、Grafana、Loki 必须挂载持久化目录到 `/data`。
-
-## 巡检重点
-
-```bash
-docker compose ps
-docker compose logs --tail=100 <service>
-docker inspect <container> --format '{{json .HostConfig.RestartPolicy}}'
-docker inspect <container> --format '{{json .HostConfig.Ulimits}}'
-```
+- 不执行 `docker compose down -v`、删除命名卷或以 bootstrap 重置已有数据。
+- 不将 PostgreSQL、Redis、NATS 或管理端口新增为主机公开端口。
+- TCP fallback、服务发现、local socket、Caddy 后台访问控制必须经实际连通性验证，
+  不能只凭 Compose 声明标为通过。
 
 ## 参考资料
 

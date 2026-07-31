@@ -19,6 +19,8 @@
 | [observability/README.md](observability/README.md) | 监控日志文档分组说明 |
 | [capacity/README.md](capacity/README.md) | 压测容量文档分组说明 |
 | [checklists/README.md](checklists/README.md) | 检查清单文档分组说明 |
+| [checklists/生产发布与数据库变更清单.md](checklists/生产发布与数据库变更清单.md) | 生产发布、五库迁移与上线准入清单 |
+| [checklists/PostgreSQL恢复演练清单.md](checklists/PostgreSQL恢复演练清单.md) | PostgreSQL 隔离恢复演练清单 |
 
 ## 建议结构
 
