@@ -24,7 +24,7 @@
 - 主业务数据库：PostgreSQL（一个控制库和五个业务库）
 - 缓存与协调：Redis
 - 内部消息：NATS
-- 监控日志：Prometheus、node_exporter、Grafana、Loki、Grafana Alloy
+- 监控日志目标：Prometheus、node_exporter、Grafana、Loki、Grafana Alloy；现网仅确认内部 `metrics-collector`，其余组件尚未验证部署
 - 备份：PostgreSQL、配置、部署脚本和关键状态必须支持异机恢复
 
 ## 文档入口

@@ -1,8 +1,19 @@
 # Redis
 
-更新时间：2026-05-21
+更新时间：2026-07-31
 
 Redis 是本项目的缓存和短期状态组件。它不替代 PostgreSQL 的权威持久化，也不替代 NATS 的服务间事件总线。
+
+## 已验证现网边界
+
+Redis 容器位于 `myserver_internal`，容器端口 `6379/tcp` 未发布到主机。13:55 的
+只读巡检确认 Redis 需要认证；为避免读取凭据，本次没有把 AOF、RDB、内存上限或
+淘汰策略标为已验证的运行事实。
+
+MyServer 正式 release 文档要求 Redis 使用 AOF `everysec`、`save ""` 禁用默认
+RDB snapshot，并采用 `noeviction`。该要求服务于 session、ticket、route、registry
+和 worker lease；不得把正式 release 改为纯缓存或 `allkeys-lru`，除非应用发布
+负责人同步评审故障语义、容量和恢复路径。
 
 ## 用途
 
@@ -21,7 +32,8 @@ Redis 是本项目的缓存和短期状态组件。它不替代 PostgreSQL 的�
 
 ## 部署方式
 
-推荐 Docker Compose 部署，不公网开放 `6379/tcp`：
+生产 Compose 由 MyServer release bundle 提供，不公网开放 `6379/tcp`。下例仅说明
+必要边界，不得替代活动 release 的版本化 Compose：
 
 ```yaml
 services:
@@ -33,13 +45,16 @@ services:
       - /usr/local/etc/redis/redis.conf
     volumes:
       - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
-      - /data/redis:/data
+      - redis-data:/data
     networks:
       - internal
     ulimits:
       nofile:
         soft: 524288
         hard: 524288
+
+volumes:
+  redis-data:
 ```
 
 基础 `redis.conf` 示例：
@@ -51,42 +66,25 @@ port 6379
 dir /data
 appendonly yes
 appendfsync everysec
-maxmemory 1gb
-maxmemory-policy allkeys-lru
+maxmemory-policy noeviction
+save ""
 ```
 
-如果 Redis 只做纯缓存，可关闭 AOF 并接受重启后丢失；如果承载排行榜、在线状态恢复等业务状态，建议启用 AOF 或 RDB 并纳入备份。
+`maxmemory` 数值由 release record 的容量预算确定，不能沿用示例值。AOF 和 Redis
+数据卷是否纳入恢复范围，应按发布版本的业务状态语义明确记录。
 
 ## 基础使用
 
-```bash
-docker compose exec redis redis-cli ping
-docker compose exec redis redis-cli info
-docker compose exec redis redis-cli slowlog get 10
-docker compose exec redis redis-cli client list
-```
-
-查看内存：
-
-```bash
-docker compose exec redis redis-cli info memory
-```
-
-查看 key 数：
-
-```bash
-docker compose exec redis redis-cli dbsize
-```
+Redis 已启用认证。巡检只能由受控运维会话以受保护的 `REDISCLI_AUTH` 或等效
+secret 注入方式执行；不要把 `-a` 参数、连接 URI 或结果中的业务 key 写入 shell
+历史、工单或 Git。只保留脱敏的 `PING`、内存、持久化、慢日志和连接数结论。
 
 ## 备份
 
-如果 Redis 承载可重建缓存，不做数据备份也可以，但需要确保业务能自动重建。
-
-如果 Redis 承载排行榜、限时活动状态等需要保留的数据：
-
-- 启用 AOF 或 RDB。
-- 备份 `/data/redis`。
-- 恢复演练时验证业务能读取恢复后的状态。
+正式 release 将 Redis 用作 session、ticket、route、registry 和 worker lease 的
+运行时存储，并要求 AOF。备份与恢复策略必须覆盖 Docker 管理的数据卷及 AOF，
+并明确 session/ticket 失效、registry 重建和 route 一致性；Redis 恢复不能替代
+PostgreSQL 恢复。
 
 ## 巡检重点
 

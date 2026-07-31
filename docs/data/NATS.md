@@ -1,15 +1,22 @@
 # NATS
 
-更新时间：2026-05-21
+更新时间：2026-07-31
 
 NATS 是本项目的服务间事件总线，负责低延迟事件发布订阅、服务状态广播和异步通知。它不进入玩家实时输入、战斗 tick 或房间帧同步主链路。
+
+## 已验证现网边界
+
+NATS 容器位于 `myserver_internal`，`4222/tcp`、`8222/tcp` 和集群端口 `6222/tcp`
+均没有主机发布。13:55 的内部运行时查询显示 JetStream 没有配置键，`/jsz` 为
+`0` 个 stream；当前按 Core NATS 使用，不能把它当作持久业务队列或备份来源。
+连接与管理操作需要受保护的 NATS 凭据，本文件不记录 URL、token 或 CLI context。
 
 ## 用途
 
 - 跨服务事件发布订阅。
 - 服务状态广播。
 - 异步通知。
-- 后续使用 JetStream 承载需要持久化、可重放、可确认的事件流。
+- 若经独立设计和恢复演练批准，未来可使用 JetStream 承载需要持久化、可重放、可确认的事件流。
 
 ## 本项目使用边界
 
@@ -41,7 +48,8 @@ client -> game-proxy -> game-server / room runtime
 
 ## 部署方式
 
-推荐 Docker Compose 部署，不公网开放 `4222/tcp` 和 `8222/tcp`：
+生产 Compose 由 MyServer release bundle 提供，不公网开放 `4222/tcp`、`8222/tcp`
+或 `6222/tcp`。下例仅用于未来启用 JetStream 的隔离设计，不是当前生产配置：
 
 ```yaml
 services:
@@ -61,7 +69,7 @@ services:
       - internal
 ```
 
-基础 `nats.conf` 示例：
+未来 JetStream 的 `nats.conf` 示例：
 
 ```conf
 server_name: myserver-nats
@@ -76,17 +84,14 @@ jetstream {
 }
 ```
 
-如果当前只需要临时事件总线，可先不开 JetStream；如果使用 JetStream，必须把 `/data/nats` 纳入备份。
+启用 JetStream 后必须由 release record 固定存储目录、容量、保留、备份和恢复
+演练；当前 Docker 命名卷存在不等于 JetStream 或可恢复消息已启用。
 
 ## 基础使用
 
-安装 NATS CLI 后可在服务器上巡检：
-
-```bash
-nats server check connection --server nats://127.0.0.1:4222
-nats server report connections --server nats://127.0.0.1:4222
-nats stream ls --server nats://127.0.0.1:4222
-```
+NATS 未发布主机端口，且认证凭据受保护。巡检应从受控的 release 容器网络或批准的
+运维客户端执行，并使用不写入历史的凭据来源；不要假定宿主机
+`127.0.0.1:4222` 可访问。
 
 容器内查看日志：
 
@@ -94,13 +99,8 @@ nats stream ls --server nats://127.0.0.1:4222
 docker compose logs --tail=200 -f nats
 ```
 
-HTTP 监控端点只允许内网或本机访问：
-
-```bash
-curl http://127.0.0.1:8222/varz
-curl http://127.0.0.1:8222/connz
-curl http://127.0.0.1:8222/jsz
-```
+HTTP 监控端点只允许 internal 网络中的受控客户端访问；`/varz`、`/connz`、`/jsz`
+的输出不应直接存入 Git 或工单，因为可能含运行拓扑和连接元数据。
 
 ## 主题命名建议
 

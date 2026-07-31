@@ -59,14 +59,11 @@ MYSERVER_DB_MIGRATION_<DATABASE>_PASSWORD
 
 ## 受控迁移
 
-生产迁移只能使用 MyServer release bundle 的编排入口，不得直接执行 SQLx CLI、
-手工 SQL 或一键容器初始化脚本：
-
-```bash
-npm run db:deploy -- preflight --environment production
-npm run db:deploy -- apply --environment production --actor release-operator
-npm run db:deploy -- postflight --environment production --check-readiness --require-readiness
-```
+生产服务器不安装 Node/npm。正常迁移只能由 MyServer release bundle 的
+`/data/myserver/apply-release.sh` 调用独立 `migration-runner`，不得直接执行 SQLx
+CLI、手工 SQL、一键容器初始化脚本、`npm run db:deploy` 或手工运行 runner。
+该脚本依次执行 `preflight`、`apply`、`postflight --check-readiness --require-readiness`；
+首次空库初始化仅遵循 MyServer《正式 Release 上线说明》的 `initialize` 流程。
 
 顺序是：锁定 release 输入和备份证据，核验依赖健康，执行 `preflight`，经
 审批执行 `apply`，启动目标应用版本，最后执行 `postflight` 并保存 readiness

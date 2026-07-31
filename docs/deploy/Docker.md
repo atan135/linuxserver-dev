@@ -8,7 +8,7 @@ Docker Engine 是当前 MyServer 单机生产部署的容器运行时。Docker C
 
 ## 已验证现网状态
 
-2026-07-31 11:16 的只读快照确认：
+2026-07-31 13:55 的只读复核确认：
 
 | 项目 | 值 |
 | --- | --- |
@@ -18,7 +18,7 @@ Docker Engine 是当前 MyServer 单机生产部署的容器运行时。Docker C
 | 日志驱动 | `local` |
 | 活动项目 | `myserver`，13 个运行容器 |
 
-完整证据见 [运行态快照](../ops/docker-snapshots/2026-07-31T111608+0800/runtime-inventory.md)。
+完整证据见 [只读复核](../ops/docker-snapshots/2026-07-31T135537+0800/live-readonly-verification.md)。
 不要用旧的 `/data/docker`、`json-file` 或 MariaDB 模板覆盖 daemon 配置。
 
 ## 部署边界

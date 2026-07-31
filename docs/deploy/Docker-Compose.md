@@ -8,14 +8,16 @@ release bundle 中版本化的 `compose.production.yml` 与受保护的 env-file
 
 ## 已验证拓扑
 
-- Compose 项目为 `myserver`，11:16 时运行 13 个容器。
+- Compose 项目为 `myserver`，13:55 时运行 13 个容器，活动 release 的静态
+  `docker compose config --quiet` 成功。
 - `myserver_edge` 是公网 bridge 网络；`myserver_internal` 是 internal bridge
   网络。
 - Caddy 发布 `80/tcp`、`443/tcp`；`game-proxy` 发布 `4000/udp`。
 - PostgreSQL、Redis、NATS 仅 internal 可达；PostgreSQL `5432/tcp` 不发布主机。
 - `game-proxy`、`game-server`、`match-service` 共享 `game-sockets` 卷。
 
-具体容器、卷和端口见 [运行态快照](../ops/docker-snapshots/2026-07-31T111608+0800/runtime-inventory.md)。
+具体容器、卷和端口见 [运行态快照](../ops/docker-snapshots/2026-07-31T111608+0800/runtime-inventory.md)；
+活动 release 与网络复核见 [13:55 只读复核](../ops/docker-snapshots/2026-07-31T135537+0800/live-readonly-verification.md)。
 
 ## 配置与发布
 
@@ -29,14 +31,12 @@ release bundle 中版本化的 `compose.production.yml` 与受保护的 env-file
 docker compose --env-file compose.production.env -f compose.production.yml config --quiet
 ```
 
-生产迁移不能用 `docker compose exec` 或直接运行 migration 容器替代。只能使用
-release bundle 的受控入口：
-
-```bash
-npm run db:deploy -- preflight --environment production
-npm run db:deploy -- apply --environment production --actor release-operator
-npm run db:deploy -- postflight --environment production --check-readiness --require-readiness
-```
+服务器不安装 Node/npm。常规生产变更只能从 release bundle 通过
+`/data/myserver/apply-release.sh` 执行；该脚本在依赖健康后调用独立的
+`migration-runner` 完成 `preflight`、`apply`、`postflight` 与 required readiness。
+不得在服务器执行 `npm run db:deploy`，也不得用 `docker compose exec`、手工 SQL、
+SQLx CLI 或直接 `run migration-runner` 绕过该入口。首次空库初始化遵循 MyServer 的
+《正式 Release 上线说明》中的 `initialize` 流程。
 
 完整顺序、责任人和回滚限制见 [生产部署契约](生产部署契约.md)。
 
