@@ -14,7 +14,7 @@
 
 - 云服务器配置和安全基线
 - Docker Compose 部署方案
-- MariaDB、Redis、NATS 等基础组件运维
+- PostgreSQL、Redis、NATS 等基础组件运维
 - 监控、日志、告警、备份和恢复
 - 发布、回滚、压测和上线检查清单
 
@@ -24,12 +24,12 @@
 - 管理用户：`gameops`
 - SSH 端口：`28451/tcp`
 - SSH root 登录：禁用
-- SSH 密码登录：初始化阶段暂时保留，生产前再关闭
+- SSH 密码登录：已禁用（只允许公钥认证）
 - 防火墙：UFW 默认拒绝入站
-- 主业务数据库：MariaDB
+- 主业务数据库：PostgreSQL；现网为一个控制库和五个业务库
 - 部署方式：Docker Compose 为主，不引入 Kubernetes
 - 公网游戏入口：`game-proxy`
-- `game-proxy` 部署建议：Docker `network_mode: host`
+- `game-proxy` 当前部署在 Docker `edge` bridge 网络，并发布 `4000/udp`
 - `game-server` 不直接公网开放，当前由 `game-proxy` 转发
 
 ## 文档边界
@@ -37,7 +37,7 @@
 - 服务器真实状态写入 `docs/ops/`。
 - 部署方案写入 `docs/deploy/`。
 - 访问控制、安全组、SSH、密钥和凭据策略写入 `docs/security/`。
-- MariaDB、Redis、NATS 运维写入 `docs/data/`。
+- PostgreSQL、Redis、NATS 运维写入 `docs/data/`。
 - Prometheus、node_exporter、Grafana、Loki、Grafana Alloy、日志和告警写入 `docs/observability/`。
 - 压测与容量规划写入 `docs/capacity/`。
 - 可执行检查清单写入 `docs/checklists/`。
@@ -61,10 +61,7 @@
 
 ## 后续优先级
 
-1. 安装 Docker Engine 和 Compose。
-2. 配置 Docker data-root 到 `/data/docker`。
-3. 建立 `/data` 标准目录。
-4. 为 `atan135/myserver.git` 补齐生产 Dockerfile、Compose、环境变量模板和 secret 管理。
-5. 部署 MariaDB、Redis、NATS。
-6. 明确 `game-proxy` 与 `game-server` 的 local socket 共享方式，或改造为容器内网 TCP。
-7. 建立监控、日志、备份、恢复和压测清单。
+1. 为下一次发布固定干净 commit、release bundle、镜像 digest 和受保护配置引用。
+2. 补齐 PostgreSQL 角色分离、迁移门禁、备份 artifact 与隔离恢复演练证据。
+3. 验证 `game-proxy` bridge 网络下的 UDP/KCP、服务发现与 local socket 可达性。
+4. 建立监控、日志、告警、备份、恢复和压测清单，并以运行结果确认。

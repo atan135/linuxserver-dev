@@ -20,12 +20,12 @@
 
 - 操作系统：Ubuntu 24.04 LTS
 - 部署方式：Docker Compose 为主，裸机只负责系统、安全、Docker daemon、磁盘和内核参数
-- 公网游戏入口：`game-proxy`，优先使用 Docker `network_mode: host`
-- 主业务数据库：MariaDB
+- 公网游戏入口：`game-proxy`，当前使用 Docker bridge `edge` 网络并发布 `4000/udp`
+- 主业务数据库：PostgreSQL（一个控制库和五个业务库）
 - 缓存与协调：Redis
 - 内部消息：NATS
 - 监控日志：Prometheus、node_exporter、Grafana、Loki、Grafana Alloy
-- 备份：MariaDB、配置、部署脚本和关键状态必须支持异机恢复
+- 备份：PostgreSQL、配置、部署脚本和关键状态必须支持异机恢复
 
 ## 文档入口
 
@@ -41,7 +41,7 @@ docs/
   ops/             # 服务器状态、巡检、故障、备份恢复
   deploy/          # Docker Compose、环境变量、发布回滚
   security/        # SSH、防火墙、安全组、密钥、权限
-  data/            # MariaDB、Redis、NATS、迁移与备份
+  data/            # PostgreSQL、Redis、NATS、迁移与备份
   observability/   # Prometheus、Grafana、Loki、日志和告警
   capacity/        # 压测、容量规划、瓶颈分析
   checklists/      # 上线、变更、回滚、事故清单
