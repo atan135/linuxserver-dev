@@ -1,8 +1,22 @@
 # Restic
 
-更新时间：2026-05-21
+更新时间：2026-07-31
 
 Restic 是本项目推荐的加密备份工具，用于把 PostgreSQL 备份、配置、部署脚本和关键状态同步到异机或对象存储。
+
+## 已验证的现网状态
+
+2026-07-31 12:44 的目标主机只读核查未在 `gameops` 可执行路径中发现 Restic
+二进制，也未观察到名称匹配 Restic 的 Docker 镜像、容器或 `gameops` user
+systemd timer/unit。`/data/myserver/backups` 当时无文件，PostgreSQL
+`archive_mode=off` 且归档计数为 `0`。system 级唯一名称匹配的
+`dpkg-db-backup.timer` 是系统包数据库维护，不构成 MyServer 备份证据。
+
+这不是异机、外部托管或未按名称匹配的备份不存在的结论；为避免暴露敏感内容，
+本次没有读取 cron/systemd 任务正文、Restic repository/password、环境文件或
+备份内容。没有 artifact、checksum、Restic snapshot 与隔离恢复演练记录前，
+不得将备份或恢复能力标为完成。详情见
+[备份恢复只读核查](docker-snapshots/2026-07-31T124411+0800/backup-recovery-readonly-verification.md)。
 
 ## 用途
 

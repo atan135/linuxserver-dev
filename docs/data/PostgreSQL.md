@@ -102,6 +102,13 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'sele
 值不代表已批准的容量/保留目标，也不能证明 WAL 归档或按时间点恢复可用；详见
 [12:03 只读复核](../ops/docker-snapshots/2026-07-31T120309+0800/read-only-verification.md)。
 
+2026-07-31 12:44 的补充只读核查确认 PostgreSQL 的
+`pg_stat_archiver.archived_count=0`，`/data/myserver/backups` 仍无文件和总字节数，
+且未获得 checksum、artifact ID、逻辑 dump、Restic snapshot 或恢复演练证据。
+主机也未在 `gameops` 可执行路径中发现 Restic。这只能说明本机可观察状态，不能
+排除异机或外部托管备份；阶段 5 的所有验收项仍必须以受控备份与隔离恢复的实际
+记录为准。详见[备份恢复只读核查](../ops/docker-snapshots/2026-07-31T124411+0800/backup-recovery-readonly-verification.md)。
+
 备份应至少包含五个业务库、控制库、角色/权限元数据和校验和。不可逆迁移前，
 为每个受影响库关联 backup artifact ID 与 checksum；随后由 Restic 保存至异机
 位置。详细流程见 [Restic](../ops/Restic.md)。
