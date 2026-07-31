@@ -9,7 +9,7 @@
 | 分类 | 内容 |
 | --- | --- |
 | Docker daemon | [system/daemon.json](system/daemon.json)、[system/docker-systemd-units.txt](system/docker-systemd-units.txt)、[system/docker.service.d/10-data-mount.conf](system/docker.service.d/10-data-mount.conf) |
-| 活动发布配置 | [release/compose.production.yml](release/compose.production.yml)、基础组件配置和 [RELEASE](release/RELEASE) |
+| 活动发布配置 | [release/compose.production.yml](release/compose.production.yml)、[脱敏环境变量示例](release/compose.production.env.example)、基础组件配置和 [RELEASE](release/RELEASE) |
 | 发布脚本 | [scripts/apply-release.sh](scripts/apply-release.sh)、[scripts/initialize-production-secrets.sh](scripts/initialize-production-secrets.sh) |
 | Docker 运行态 | [runtime/docker-info.txt](runtime/docker-info.txt)、项目/容器/网络/卷清单及容器挂载、端口、重启策略和资源限制摘要 |
 | Secret 清单 | [runtime/release-secrets-manifest.tsv](runtime/release-secrets-manifest.tsv)，仅含文件名和大小 |
@@ -19,7 +19,7 @@
 ## 脱敏规则
 
 - `/data/myserver/secrets/*.env` 的内容未被导出；只保留清单。
-- 本地采集的两份 `compose.production.env*` 文件的所有赋值均替换为 `<REDACTED>`；为避免提交任何 `.env` 类文件，它们保留在本地快照中，不纳入本次 Git 提交。
+- `compose.production.env` 不纳入快照；[compose.production.env.example](release/compose.production.env.example) 的所有赋值均替换为 `<REDACTED>`。
 - 配置和脚本中名称含 `password`、`secret`、`token`、`key`、`credential`、`auth`、`cookie`、`dsn` 等的赋值均替换为 `<REDACTED>`。
 - 含凭据的 HTTP URL、认证头和数据库/Redis/NATS 连接 URL 均替换为占位符。
 - 容器运行态不包含 `docker inspect` 的环境变量、完整标签或任何 secret 文件内容。
